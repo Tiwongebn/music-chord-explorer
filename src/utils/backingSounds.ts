@@ -1,7 +1,10 @@
 // ============================================================
-// Backing band sounds: a synth upright bass, a ride cymbal and
-// a hi-hat, all built in Tone (nothing to download). Comping
-// chords use the app's piano and guitar via scheduleVoicing.
+// Backing band sounds: a synth upright bass plus a recorded
+// ride cymbal, hi-hat foot "chick" and cross-stick count-in
+// (Soundza one-shots under public/samples/drums/, about 650 KB,
+// fetched when the band first appears). Until they load, or if
+// they fail, Tone synths stand in for the drums. Comping chords
+// use the app's piano and guitar via scheduleVoicing.
 //
 // Everything goes through one bus so Stop can cut notes that
 // were already scheduled a moment ahead, and through Tone's
@@ -9,6 +12,12 @@
 // ============================================================
 
 import * as Tone from "tone";
+
+import { loadOneShot, playOneShot } from "./oneShots";
+
+const RIDE = "samples/drums/ride.wav";
+const HAT = "samples/drums/hat-pedal.wav";
+const STICK = "samples/drums/cross-stick.wav";
 
 interface Kit {
   bus: Tone.Gain;
@@ -19,6 +28,12 @@ interface Kit {
 }
 
 let kit: Kit | null = null;
+
+// Levels for the recordings, set by ear against the piano and
+// the synth bass (the files themselves peak near full scale).
+const RIDE_GAIN = 0.32;
+const HAT_GAIN = 0.3;
+const STICK_GAIN = 0.55;
 
 function getKit(): Kit {
   if (kit) {
@@ -77,9 +92,19 @@ function getKit(): Kit {
   return kit;
 }
 
-// Build the instruments ahead of the first note.
+// Build the instruments and fetch the drum recordings ahead of
+// the first note.
 export function preloadBand(): void {
   getKit();
+  void loadOneShot(RIDE);
+  void loadOneShot(HAT);
+  void loadOneShot(STICK);
+}
+
+// A drummer never hits twice exactly alike: tiny pitch changes
+// keep repeated hits from sounding like a loop.
+function humanRate(spread: number): number {
+  return 1 + (Math.random() - 0.5) * spread;
 }
 
 // Open the bus from `time` (after a Stop closed it).
@@ -118,14 +143,49 @@ export function playBass(
 }
 
 export function playRide(time: number, velocity: number): void {
-  getKit().ride.triggerAttackRelease(340, 0.3, time, velocity);
+  const { bus, ride } = getKit();
+
+  if (
+    playOneShot(RIDE, time, {
+      gain: RIDE_GAIN * velocity,
+      rate: humanRate(0.03),
+      destination: bus,
+    })
+  ) {
+    return;
+  }
+
+  ride.triggerAttackRelease(340, 0.3, time, velocity);
 }
 
 export function playHat(time: number, velocity: number): void {
-  getKit().hat.triggerAttackRelease(0.05, time, velocity);
+  const { bus, hat } = getKit();
+
+  if (
+    playOneShot(HAT, time, {
+      gain: HAT_GAIN * velocity,
+      rate: humanRate(0.04),
+      destination: bus,
+    })
+  ) {
+    return;
+  }
+
+  hat.triggerAttackRelease(0.05, time, velocity);
 }
 
 export function playStick(time: number, accent: boolean): void {
+  if (
+    playOneShot(STICK, time, {
+      gain: accent ? STICK_GAIN : STICK_GAIN * 0.7,
+      // The "1" of the count-in sits a little higher.
+      rate: accent ? 1.08 : 1,
+      destination: getKit().bus,
+    })
+  ) {
+    return;
+  }
+
   getKit().stick.triggerAttackRelease(
     accent ? "G5" : "D5",
     0.05,

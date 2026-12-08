@@ -6,6 +6,9 @@ import {
   bpmFromTaps,
   clampBpm,
   createMetronome,
+  DEFAULT_CLICK_SOUND,
+  preloadClickSound,
+  type ClickSound,
   type MetronomeEngine,
   type SwingFeel,
 } from "../utils/metronome";
@@ -21,6 +24,8 @@ export interface UseMetronomeReturn {
   setSwing: (feel: SwingFeel) => void;
   backbeat: boolean;
   setBackbeat: (on: boolean) => void;
+  sound: ClickSound;
+  setSound: (sound: ClickSound) => void;
   isRunning: boolean;
   toggle: () => void;
   stop: () => void;
@@ -35,6 +40,7 @@ export function useMetronome(): UseMetronomeReturn {
   const [accentOn, setAccentOn] = useState(true);
   const [swing, setSwing] = useState<SwingFeel>("off");
   const [backbeat, setBackbeat] = useState(false);
+  const [sound, setSoundState] = useState<ClickSound>(DEFAULT_CLICK_SOUND);
   const [isRunning, setIsRunning] = useState(false);
   const [currentBeat, setCurrentBeat] = useState(-1);
 
@@ -54,8 +60,15 @@ export function useMetronome(): UseMetronomeReturn {
 
   // Keep the running engine in step with the controls.
   useEffect(() => {
-    getEngine().update({ bpm, beatsPerBar, accentOn, swing, backbeat });
-  }, [bpm, beatsPerBar, accentOn, swing, backbeat, getEngine]);
+    getEngine().update({ bpm, beatsPerBar, accentOn, swing, backbeat, sound });
+  }, [bpm, beatsPerBar, accentOn, swing, backbeat, sound, getEngine]);
+
+  // Fetch a newly picked sound right away, so a running click
+  // switches over within a beat or two.
+  const setSound = useCallback((next: ClickSound) => {
+    void preloadClickSound(next);
+    setSoundState(next);
+  }, []);
 
   // Never leave a click track running after unmount.
   useEffect(() => {
@@ -121,6 +134,8 @@ export function useMetronome(): UseMetronomeReturn {
     setSwing,
     backbeat,
     setBackbeat,
+    sound,
+    setSound,
     isRunning,
     toggle,
     stop,

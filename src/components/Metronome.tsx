@@ -4,10 +4,12 @@ import { useMetronome } from "../hooks/useMetronome";
 import { timeSignatures } from "../data/rhythm";
 import {
   beatLevels,
+  CLICK_SOUNDS,
   clicksOnBeat,
   MAX_BPM,
   MIN_BPM,
   SWING_FEELS,
+  type ClickSound,
   type SwingFeel,
 } from "../utils/metronome";
 
@@ -60,6 +62,8 @@ function Metronome() {
     setSwing,
     backbeat,
     setBackbeat,
+    sound,
+    setSound,
     isRunning,
     toggle,
     tap,
@@ -192,6 +196,23 @@ function Metronome() {
                 }}
               >
                 {timeSignatures.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="metronome-select">
+              <span className="selector-label">Sound</span>
+              <select
+                value={sound}
+                aria-label="Click sound"
+                onChange={(event) =>
+                  setSound(event.target.value as ClickSound)
+                }
+              >
+                {CLICK_SOUNDS.map((option) => (
                   <option key={option.id} value={option.id}>
                     {option.label}
                   </option>

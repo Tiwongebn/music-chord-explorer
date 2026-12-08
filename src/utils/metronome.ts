@@ -7,13 +7,17 @@
 // accurate, so the beat stays steady even when the main thread
 // is busy re-rendering.
 //
-// Clicks are tiny oscillator blips (no samples to download)
-// built on Tone's shared AudioContext and routed through Tone's
-// destination, so the header's Sound on / Muted toggle applies
-// to the metronome too.
+// Clicks are a recorded wood block or side stick (Soundza
+// one-shots under public/samples/metronome/, about 80 KB), or
+// the original oscillator beep. While a recording loads, the
+// beep stands in. Everything runs on Tone's shared AudioContext
+// and goes through Tone's destination, so the header's Sound on
+// / Muted toggle applies to the metronome too.
 // ============================================================
 
 import * as Tone from "tone";
+
+import { loadOneShots, playOneShot } from "./oneShots";
 
 export const MIN_BPM = 30;
 export const MAX_BPM = 250;
@@ -128,22 +132,53 @@ export function swingBeat(position: number, ratio: number): number {
   return whole + offbeatFraction(ratio);
 }
 
+// ---- Click sounds -----------------------------------------
+
+export type ClickSound = "woodblock" | "stick" | "beep";
+
+export const CLICK_SOUNDS: { id: ClickSound; label: string }[] = [
+  { id: "woodblock", label: "Wood block" },
+  { id: "stick", label: "Side stick" },
+  { id: "beep", label: "Beep" },
+];
+
+export const DEFAULT_CLICK_SOUND: ClickSound = "woodblock";
+
+const CLICK_FILES: Record<Exclude<ClickSound, "beep">, string> = {
+  woodblock: "samples/metronome/woodblock.wav",
+  stick: "samples/metronome/side-stick.wav",
+};
+
+// Fetch a click's recording ahead of the first beat.
+export function preloadClickSound(sound: ClickSound): Promise<void> {
+  return sound === "beep"
+    ? Promise.resolve()
+    : loadOneShots([CLICK_FILES[sound]]);
+}
+
 // ---- Engine ------------------------------------------------
 
 const LOOKAHEAD_SECONDS = 0.12;
 const TICK_MS = 25;
 
-const CLICK: Record<
-  BeatLevel,
-  { frequency: number; gain: number }
-> = {
-  strong: { frequency: 1760, gain: 0.9 },
-  medium: { frequency: 1320, gain: 0.6 },
-  weak: { frequency: 990, gain: 0.45 },
+interface ClickVoice {
+  frequency: number; // beep pitch
+  gain: number;
+  rate: number; // recording's playback rate: higher = brighter
+}
+
+const CLICK: Record<BeatLevel, ClickVoice> = {
+  strong: { frequency: 1760, gain: 0.9, rate: 1.26 },
+  medium: { frequency: 1320, gain: 0.6, rate: 1.12 },
+  weak: { frequency: 990, gain: 0.45, rate: 1 },
 };
 
 // The swung "and" between beats: lower and softer than a beat.
-const OFFBEAT_CLICK = { frequency: 760, gain: 0.28 };
+const OFFBEAT_CLICK: ClickVoice = { frequency: 760, gain: 0.28, rate: 0.89 };
+
+// Recordings peak near full scale; this sits them at about the
+// beep's loudness.
+const SAMPLE_CLICK_GAIN = 0.7;
 
 export interface MetronomeSettings {
   bpm: number;
@@ -154,6 +189,8 @@ export interface MetronomeSettings {
   // Jazz practice: only beats 2 and 4 click (every other beat
   // in other meters); the others still flash on screen.
   backbeat?: boolean;
+  // What the click sounds like; defaults to the wood block.
+  sound?: ClickSound;
 }
 
 // Beats that sound when "click on 2 & 4" is on. In 4/4 that
@@ -191,10 +228,23 @@ export function createMetronome(
   let beatIndex = 0;
   const pendingVisuals = new Set<number>();
 
-  function scheduleClick(
-    time: number,
-    { frequency, gain }: { frequency: number; gain: number }
-  ) {
+  function scheduleClick(time: number, voice: ClickVoice) {
+    const sound = settings.sound ?? DEFAULT_CLICK_SOUND;
+
+    if (
+      sound !== "beep" &&
+      playOneShot(CLICK_FILES[sound], time, {
+        gain: voice.gain * SAMPLE_CLICK_GAIN,
+        rate: voice.rate,
+      })
+    ) {
+      return;
+    }
+
+    scheduleBeep(time, voice);
+  }
+
+  function scheduleBeep(time: number, { frequency, gain }: ClickVoice) {
     const context = Tone.getContext();
 
     const oscillator = context.createOscillator();
@@ -294,8 +344,18 @@ export function createMetronome(
       const myGeneration = ++generation;
 
       // Browsers keep audio suspended until a user gesture;
-      // start() is always called from a click.
-      await Tone.start();
+      // start() is always called from a click. The click's
+      // recording loads alongside (capped, so a slow network
+      // only means the first beats use the beep). With a fixed
+      // `startAt` something else is already scheduled against
+      // that time, so don't wait: beep until the file arrives.
+      const loading = preloadClickSound(
+        settings.sound ?? DEFAULT_CLICK_SOUND
+      );
+      await Promise.all([
+        Tone.start(),
+        startAt === undefined ? loading : undefined,
+      ]);
 
       // stop() (or a newer start) ran while we were waiting.
       if (myGeneration !== generation) {

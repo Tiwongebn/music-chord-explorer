@@ -73,3 +73,13 @@ export default defineConfig([
 ])
 
 ```
+
+## Sounds
+
+- Piano: Salamander Grand Piano, loaded from the Tone.js CDN.
+- Guitars: see the `CREDITS.md` in each folder under `public/samples/`.
+- Drums for the play-along band (ride, hi-hat, cross-stick) and the metronome's
+  wood block and side stick: sound effects from [soundza.com](https://soundza.com),
+  under the Soundza Standard License. See `SOUNDZA-LICENSE.txt` in
+  `public/samples/drums/` and `public/samples/metronome/`. These files are part
+  of the app only and are not licensed for reuse from this repository.
