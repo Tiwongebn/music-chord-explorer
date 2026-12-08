@@ -57,7 +57,7 @@ function ChordDisplay({
 
               <span className="semitone-value">
                 {intervals[index] === 0
-                  ? "Root"
+                  ? "0 semitones"
                   : `+${intervals[index]} semitones`}
               </span>
             </div>

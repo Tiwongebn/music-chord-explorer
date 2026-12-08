@@ -82,7 +82,7 @@ function initialSettings() {
 const modes: { id: Mode; label: string }[] = [
   { id: "explore", label: "Explore" },
   { id: "progressions", label: "Progressions" },
-  { id: "trainer", label: "ii–V–I" },
+  { id: "trainer", label: "ii–V–I trainer" },
 ];
 
 // Explore is long, so it gets an "On this page" jump bar.
@@ -304,7 +304,17 @@ function App() {
               }`}
               onClick={() => setMode(item.id)}
             >
-              {item.label}
+              {item.id === "trainer" ? (
+                <>
+                  {/* Screen readers say "eye eye vee eye" for
+                      the numerals, so they hear the words. */}
+                  <span aria-hidden="true">ii–V–I</span>
+                  <span className="visually-hidden">Two five one</span>
+                  <span className="tab-extra"> trainer</span>
+                </>
+              ) : (
+                item.label
+              )}
             </button>
           ))}
         </nav>
@@ -493,15 +503,17 @@ function App() {
 
       </main>
 
-      <footer className="site-footer">
+      {mode === "explore" && (
+      <footer className="site-footer shortcut-only">
         <p>
-          On Explore, your computer keys play the piano
+          Your computer keys play the piano
           (<kbd>A</kbd>–<kbd>L</kbd> for white keys,{" "}
           <kbd>W</kbd> <kbd>E</kbd> <kbd>T</kbd> <kbd>Y</kbd>{" "}
           <kbd>U</kbd> for black keys). You can switch this
           off above the keyboard.
         </p>
       </footer>
+      )}
       </div>
     </>
   );
