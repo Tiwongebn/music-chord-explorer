@@ -58,6 +58,7 @@ import ProgressionScaleHints from "./ProgressionScaleHints";
 import BackingBand, { type BandChordInfo } from "./BackingBand";
 import HelpTip from "./HelpTip";
 import { usePanel } from "../hooks/usePanel";
+import { useMediaQuery } from "../hooks/useMediaQuery";
 import FindProgression from "./progressions/FindProgression";
 import {
   decodeProgression,
@@ -374,6 +375,16 @@ function ChordProgressions({
   usePanel(subPanelRef, subIndex === null ? null : subOpenCount, () =>
     setSubIndex(null)
   );
+
+  // On phones each slot is just its chord name; tapping it
+  // opens a sheet of labelled actions instead of a row of
+  // small icon buttons. actionsIndex is the slot it is open on.
+  const compactSlots = useMediaQuery("(max-width: 700px)");
+  const [actionsIndex, setActionsIndex] = useState<number | null>(null);
+  const actionsPanelRef = useRef<HTMLDivElement>(null);
+  usePanel(actionsPanelRef, actionsIndex, () => setActionsIndex(null), {
+    scroll: false,
+  });
 
   // Bring the builder into view whenever it opens on a new
   // chord (it sits below the slots, which can be long).
@@ -718,6 +729,17 @@ function ChordProgressions({
     );
   };
 
+  // Steps a chord's length to the next shorter (-1) or
+  // longer (+1) beat option.
+  const stepChordBeats = (index: number, direction: -1 | 1) => {
+    const current = beatOptions.indexOf(builderChords[index].beats);
+    const next = Math.min(
+      Math.max(current + direction, 0),
+      beatOptions.length - 1
+    );
+    handleSetChordBeats(index, beatOptions[next]);
+  };
+
   // Toggles between chord and rest at a given index.
   const handleToggleRest = (index: number) => {
     stopLoop();
@@ -863,7 +885,19 @@ function ChordProgressions({
     );
     setSubIndex(null);
     setWhyIndex(null);
+    setActionsIndex(null);
   }
+
+  // Runs one of the sheet's actions that opens a panel. Focus
+  // goes back to the slot first, so closing that panel later
+  // returns to the slot rather than to the vanished sheet.
+  const runFromSheet = (index: number, action: () => void) => {
+    document
+      .querySelector<HTMLElement>(`[data-slot-trigger="${index}"]`)
+      ?.focus({ preventScroll: true });
+    setActionsIndex(null);
+    action();
+  };
 
   // Opens (or closes, when tapped again) the substitution
   // ideas for one slot.
@@ -1597,7 +1631,13 @@ function ChordProgressions({
           </div>
         ) : (
           <>
-            <ol className="builder-slot-row">
+            <ol
+              className={
+                compactSlots
+                  ? "builder-slot-row is-compact"
+                  : "builder-slot-row"
+              }
+            >
               {(() => {
                 // Tracks beats-so-far to know when a bar
                 // boundary falls right after a slot, so a
@@ -1626,7 +1666,8 @@ function ChordProgressions({
                   const slotClasses = ["builder-slot"];
                   if (isRest) slotClasses.push("rest-slot");
                   if (endsBar) slotClasses.push("bar-end");
-                  if (isEditing || isSubbing || isExplaining) slotClasses.push("editing");
+                  if (isEditing || isSubbing || isExplaining || actionsIndex === index) slotClasses.push("editing");
+                  if (compactSlots) slotClasses.push("is-compact");
                   if (band.isPlaying && band.activeIndex === index) {
                     slotClasses.push("is-playing");
                   }
@@ -1640,6 +1681,40 @@ function ChordProgressions({
                         {index + 1}
                       </span>
 
+                      {compactSlots ? (
+                        <>
+                          <button
+                            type="button"
+                            className={
+                              isRest
+                                ? "builder-slot-chord rest"
+                                : "builder-slot-chord"
+                            }
+                            data-slot-trigger={index}
+                            aria-haspopup="dialog"
+                            aria-expanded={actionsIndex === index}
+                            aria-label={`Chord ${index + 1}, ${
+                              isRest ? "rest" : resolved!.chordLabel
+                            }, ${chord.beats} ${
+                              chord.beats === 1 ? "beat" : "beats"
+                            }: options`}
+                            onClick={() =>
+                              setActionsIndex(
+                                actionsIndex === index ? null : index
+                              )
+                            }
+                          >
+                            {isRest ? "(rest)" : resolved!.chordLabel}
+                          </button>
+                          <span className="slot-compact-meta" aria-hidden="true">
+                            {chord.beats} {chord.beats === 1 ? "beat" : "beats"}
+                            {!isRest && relation !== "diatonic" && (
+                              <> · {relationLabel[relation]}</>
+                            )}
+                          </span>
+                        </>
+                      ) : (
+                      <>
                       {isRest ? (
                         <span className="builder-slot-chord rest">
                           (rest)
@@ -1819,11 +1894,163 @@ function ChordProgressions({
                           ×
                         </button>
                       </div>
+                      </>
+                      )}
                     </li>
                   );
                 });
               })()}
             </ol>
+
+            {compactSlots &&
+              actionsIndex !== null &&
+              actionsIndex < builderChords.length &&
+              (() => {
+                const index = actionsIndex;
+                const chord = builderChords[index];
+                const isRest = chord.type === "rest";
+                const label = isRest
+                  ? "Rest"
+                  : resolveSnapshot(chord).chordLabel;
+                const isLast = index === builderChords.length - 1;
+
+                return (
+                  <>
+                    <div
+                      className="slot-sheet-backdrop"
+                      aria-hidden="true"
+                      onClick={() => setActionsIndex(null)}
+                    />
+                    <div
+                      ref={actionsPanelRef}
+                      className="slot-sheet"
+                      role="dialog"
+                      aria-labelledby="slot-sheet-title"
+                    >
+                      <h3 id="slot-sheet-title" className="slot-sheet-title">
+                        <span className="slot-sheet-number">
+                          Chord {index + 1}
+                        </span>{" "}
+                        {label}
+                      </h3>
+
+                      <div
+                        className="slot-sheet-beats"
+                        role="group"
+                        aria-label="Length"
+                      >
+                        <button
+                          type="button"
+                          className="slot-sheet-step"
+                          aria-label="Fewer beats"
+                          disabled={chord.beats <= minBeats}
+                          onClick={() => stepChordBeats(index, -1)}
+                        >
+                          −
+                        </button>
+                        <span className="slot-sheet-beats-value" aria-live="polite">
+                          {chord.beats} {chord.beats === 1 ? "beat" : "beats"}
+                        </span>
+                        <button
+                          type="button"
+                          className="slot-sheet-step"
+                          aria-label="More beats"
+                          disabled={chord.beats >= maxBeats}
+                          onClick={() => stepChordBeats(index, 1)}
+                        >
+                          +
+                        </button>
+                      </div>
+
+                      <div className="slot-sheet-actions">
+                        {!isRest && (
+                          <button
+                            type="button"
+                            className="slot-sheet-action"
+                            onClick={() =>
+                              runFromSheet(index, () => handleToggleWhy(index))
+                            }
+                          >
+                            Why this chord?
+                          </button>
+                        )}
+                        {!isRest && (
+                          <button
+                            type="button"
+                            className="slot-sheet-action"
+                            onClick={() =>
+                              runFromSheet(index, () =>
+                                handleToggleSubstitutions(index)
+                              )
+                            }
+                          >
+                            Try a substitution
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="slot-sheet-action"
+                          onClick={() =>
+                            runFromSheet(index, () => handleEditSlot(index))
+                          }
+                        >
+                          {isRest ? "Pick a chord" : "Edit chord"}
+                        </button>
+                        <button
+                          type="button"
+                          className="slot-sheet-action"
+                          onClick={() => {
+                            handleToggleRest(index);
+                            setActionsIndex(index);
+                          }}
+                        >
+                          {isRest ? "Turn back into a chord" : "Make it a rest"}
+                        </button>
+                        <button
+                          type="button"
+                          className="slot-sheet-action"
+                          disabled={index === 0}
+                          onClick={() => {
+                            handleMoveBuilderChord(index, -1);
+                            setActionsIndex(index - 1);
+                          }}
+                        >
+                          Move earlier
+                        </button>
+                        <button
+                          type="button"
+                          className="slot-sheet-action"
+                          disabled={isLast}
+                          onClick={() => {
+                            handleMoveBuilderChord(index, 1);
+                            setActionsIndex(index + 1);
+                          }}
+                        >
+                          Move later
+                        </button>
+                        <button
+                          type="button"
+                          className="slot-sheet-action slot-sheet-remove"
+                          onClick={() => {
+                            runFromSheet(index, () =>
+                              handleRemoveFromBuilder(index)
+                            );
+                          }}
+                        >
+                          Remove
+                        </button>
+                        <button
+                          type="button"
+                          className="slot-sheet-action slot-sheet-done"
+                          onClick={() => setActionsIndex(null)}
+                        >
+                          Done
+                        </button>
+                      </div>
+                    </div>
+                  </>
+                );
+              })()}
 
             <p className="builder-bar-hint">
               {timeSignature.label} ·{" "}

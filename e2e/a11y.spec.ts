@@ -1,5 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import type { TestInfo } from "@playwright/test";
+
+const isPhone = (testInfo: TestInfo) => testInfo.project.name === "phone";
 
 // WCAG 2.0–2.2 A and AA, plus axe's best practices.
 const TAGS = [
@@ -11,8 +14,22 @@ const TAGS = [
   "best-practice",
 ];
 
-async function expectNoViolations(page: Page) {
-  const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+async function expectNoViolations(page: Page, include?: string) {
+  // Opening a panel scrolls smoothly. Mid-scroll the sticky
+  // header briefly covers controls, which axe reports as too
+  // small, so wait for the page to stop moving first.
+  await expect
+    .poll(async () => {
+      const before = await page.evaluate(() => window.scrollY);
+      await page.waitForTimeout(150);
+      return (await page.evaluate(() => window.scrollY)) === before;
+    })
+    .toBe(true);
+  const builder = new AxeBuilder({ page }).withTags(TAGS);
+  // Content under an open sheet is covered on purpose, so
+  // a sheet is checked on its own.
+  if (include) builder.include(include);
+  const results = await builder.analyze();
   const summary = results.violations.map(
     (v) => `${v.id} (${v.nodes.length}): ${v.nodes[0]?.target.join(" ")}`
   );
@@ -36,7 +53,7 @@ for (const { path, heading } of sections) {
 
 test("progressions with chords, search results and an open editor", async ({
   page,
-}) => {
+}, testInfo) => {
   await page.goto("/#/progressions");
   const add = page.locator(".degree-add-btn");
   for (let i = 0; i < 3; i++) await add.nth(i).click();
@@ -46,7 +63,15 @@ test("progressions with chords, search results and an open editor", async ({
   await page.getByLabel("Search for a chord progression").fill("sad C minor");
   await page.keyboard.press("Enter");
 
-  await page.getByRole("button", { name: "Edit chord 1", exact: true }).click();
+  if (isPhone(testInfo)) {
+    // Phones show each chord as one button that opens a sheet.
+    await page.getByRole("button", { name: /^Chord 1, .*: options$/ }).click();
+    await expect(page.getByRole("dialog", { name: /Chord 1/ })).toBeVisible();
+    await expectNoViolations(page, ".slot-sheet");
+    await page.getByRole("button", { name: "Edit chord", exact: true }).click();
+  } else {
+    await page.getByRole("button", { name: "Edit chord 1", exact: true }).click();
+  }
   await expect(page.getByRole("heading", { name: "Edit chord 1" })).toBeFocused();
 
   await expectNoViolations(page);
@@ -72,6 +97,9 @@ test("every focusable control shows a focus indicator", async ({ page }) => {
 
 test("skip link moves focus to the main content", async ({ page }) => {
   await page.goto("/#/explore");
+  // Tab only once the app has rendered; a Tab pressed before
+  // that lands on the empty page and skips the link.
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
   await page.keyboard.press("Enter");
@@ -112,8 +140,34 @@ test("Escape closes the metronome and returns focus", async ({ page }) => {
 
 test("slot panels take focus, close on Escape and hand focus back", async ({
   page,
-}) => {
+}, testInfo) => {
   await page.goto("/#/progressions?p=C.0.4_G.0.4");
+
+  if (isPhone(testInfo)) {
+    // On phones the panels open from the chord's sheet, and
+    // closing one hands focus back to the chord itself.
+    const slot = page.getByRole("button", { name: /^Chord 1, .*: options$/ });
+    for (const name of ["Why this chord?", "Try a substitution", "Edit chord"]) {
+      await slot.focus();
+      await page.keyboard.press("Enter");
+      await expect(page.getByRole("dialog", { name: /Chord 1/ })).toBeVisible();
+      await page.getByRole("button", { name, exact: true }).click();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect
+        .poll(() => page.evaluate(() => document.activeElement?.tagName))
+        .toMatch(/^H[2-6]$/);
+      await page.keyboard.press("Escape");
+      await expect(slot).toBeFocused();
+    }
+
+    // Escape closes the sheet itself too.
+    await slot.click();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(slot).toBeFocused();
+    return;
+  }
+
   for (const name of [
     "Why chord 1?",
     "Substitution ideas for chord 1",
