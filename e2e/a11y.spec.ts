@@ -160,6 +160,19 @@ test("slot panels take focus, close on Escape and hand focus back", async ({
       await expect(slot).toBeFocused();
     }
 
+    // Tab and Shift+Tab stay inside the open sheet.
+    await slot.click();
+    const sheet = page.getByRole("dialog", { name: /Chord 1/ });
+    for (const key of [...Array(12).fill("Tab"), ...Array(12).fill("Shift+Tab")]) {
+      await page.keyboard.press(key);
+      expect(
+        await sheet.evaluate((el) => el.contains(document.activeElement)),
+        `focus left the sheet after ${key}`
+      ).toBe(true);
+    }
+    await page.getByRole("button", { name: "Done", exact: true }).click();
+    await expect(slot).toBeFocused();
+
     // Escape closes the sheet itself too.
     await slot.click();
     await page.keyboard.press("Escape");

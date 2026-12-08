@@ -13,6 +13,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
 
 import {
   functionDescriptions,
@@ -385,6 +386,49 @@ function ChordProgressions({
   usePanel(actionsPanelRef, actionsIndex, () => setActionsIndex(null), {
     scroll: false,
   });
+
+  // The sheet is modal: it renders outside the app root, and
+  // the app behind it is inert while it is open, so Tab and
+  // screen readers stay inside the sheet.
+  const sheetOpen = compactSlots && actionsIndex !== null;
+  useEffect(() => {
+    const root = document.getElementById("root");
+    if (!sheetOpen || !root) {
+      return;
+    }
+    root.inert = true;
+
+    // Tab from the sheet's last control wraps to its first,
+    // and Shift+Tab from the first (or its heading) to the last.
+    const trapFocus = (event: KeyboardEvent) => {
+      const sheet = actionsPanelRef.current;
+      if (event.key !== "Tab" || !sheet) return;
+      const controls = Array.from(
+        sheet.querySelectorAll<HTMLElement>("button:not(:disabled)")
+      );
+      if (controls.length === 0) return;
+      const first = controls[0];
+      const last = controls[controls.length - 1];
+      const active = document.activeElement as HTMLElement | null;
+      const inControls = active !== null && controls.includes(active);
+      if (event.shiftKey && (active === first || !inControls)) {
+        event.preventDefault();
+        last.focus();
+      } else if (
+        !event.shiftKey &&
+        (active === last || !sheet.contains(active))
+      ) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", trapFocus);
+
+    return () => {
+      root.inert = false;
+      document.removeEventListener("keydown", trapFocus);
+    };
+  }, [sheetOpen]);
 
   // Bring the builder into view whenever it opens on a new
   // chord (it sits below the slots, which can be long).
@@ -892,6 +936,9 @@ function ChordProgressions({
   // goes back to the slot first, so closing that panel later
   // returns to the slot rather than to the vanished sheet.
   const runFromSheet = (index: number, action: () => void) => {
+    // Lift the inert page now so the slot can take focus.
+    const root = document.getElementById("root");
+    if (root) root.inert = false;
     document
       .querySelector<HTMLElement>(`[data-slot-trigger="${index}"]`)
       ?.focus({ preventScroll: true });
@@ -1914,7 +1961,7 @@ function ChordProgressions({
                   : resolveSnapshot(chord).chordLabel;
                 const isLast = index === builderChords.length - 1;
 
-                return (
+                return createPortal(
                   <>
                     <div
                       className="slot-sheet-backdrop"
@@ -1925,6 +1972,7 @@ function ChordProgressions({
                       ref={actionsPanelRef}
                       className="slot-sheet"
                       role="dialog"
+                      aria-modal="true"
                       aria-labelledby="slot-sheet-title"
                     >
                       <h3 id="slot-sheet-title" className="slot-sheet-title">
@@ -2048,7 +2096,8 @@ function ChordProgressions({
                         </button>
                       </div>
                     </div>
-                  </>
+                  </>,
+                  document.body
                 );
               })()}
 
