@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useRef,
   useState,
   type MouseEvent,
 } from "react";
@@ -20,6 +21,7 @@ import {
   currentSection,
   navigateTo,
   routeParams,
+  sectionHref,
   setRouteParams,
   syncFromLocation,
   type Section,
@@ -114,6 +116,61 @@ const jumpTo =
 
 function App() {
   const [mode, setModeState] = useState<Mode>(currentSection);
+
+  // The header sticks to the top, so the Explore jump bar
+  // and jump targets need its height: kept in --header-h.
+  const headerRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const header = headerRef.current;
+    if (!header) return;
+    const update = () =>
+      document.documentElement.style.setProperty(
+        "--header-h",
+        `${header.offsetHeight}px`
+      );
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, []);
+
+  // Which Explore part is on screen, lit in the jump bar.
+  const [activePart, setActivePart] = useState(exploreSections[0].id);
+  useEffect(() => {
+    if (mode !== "explore") return;
+    const targets = exploreSections
+      .map((item) => document.getElementById(item.id))
+      .filter((el): el is HTMLElement => el !== null);
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const bar = document.querySelector(".jump-bar");
+      // A line a little under the sticky bars: the last part
+      // whose top has passed it is the one being read.
+      const line = (bar?.getBoundingClientRect().bottom ?? 0) + 80;
+      let current = targets[0]?.id;
+      for (const el of targets) {
+        if (el.getBoundingClientRect().top <= line) current = el.id;
+      }
+      // At the very bottom the last part can't reach the line.
+      const atEnd =
+        window.innerHeight + window.scrollY >=
+        document.documentElement.scrollHeight - 2;
+      if (atEnd) current = targets[targets.length - 1]?.id;
+      if (current) setActivePart(current);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [mode]);
   const [initial] = useState(initialSettings);
 
   const [rootNote, setRootNote] = useState(initial.root);
@@ -285,7 +342,7 @@ function App() {
           HEADER + SECTION NAV
           One quiet row: name, sections, sound.
       ========================== */}
-      <header className="header">
+      <header className="header" ref={headerRef}>
         <p className="brand">
           <span aria-hidden="true">
             chord<span className="brand-slash">/</span>explorer
@@ -295,14 +352,28 @@ function App() {
 
         <nav className="mode-tabs" aria-label="Sections">
           {modes.map((item) => (
-            <button
+            <a
               key={item.id}
-              type="button"
+              href={sectionHref(item.id)}
               aria-current={mode === item.id ? "page" : undefined}
               className={`${mode === item.id ? "tab active" : "tab"}${
                 item.id === "trainer" ? " tab-roman" : ""
               }`}
-              onClick={() => setMode(item.id)}
+              onClick={(event) => {
+                // Ctrl/Cmd/Shift-click or a middle click opens
+                // the section in a new tab as a normal link.
+                if (
+                  event.button !== 0 ||
+                  event.metaKey ||
+                  event.ctrlKey ||
+                  event.shiftKey ||
+                  event.altKey
+                ) {
+                  return;
+                }
+                event.preventDefault();
+                setMode(item.id);
+              }}
             >
               {item.id === "trainer" ? (
                 <>
@@ -315,7 +386,7 @@ function App() {
               ) : (
                 item.label
               )}
-            </button>
+            </a>
           ))}
         </nav>
 
@@ -340,11 +411,23 @@ function App() {
           {/* =========================
               TOP: PICK A CHORD + CHORD CARD
           ========================== */}
-          <nav className="jump-bar" aria-label="On this page">
+          <nav className="jump-bar" aria-labelledby="jump-bar-label">
+            <span className="jump-bar-label" id="jump-bar-label">
+              On this page
+            </span>
             <ul>
               {exploreSections.map((item) => (
                 <li key={item.id}>
-                  <a href={`#${item.id}`} onClick={jumpTo(item.id)}>
+                  <a
+                    href={`#${item.id}`}
+                    aria-current={
+                      activePart === item.id ? "location" : undefined
+                    }
+                    onClick={(event) => {
+                      setActivePart(item.id);
+                      jumpTo(item.id)(event);
+                    }}
+                  >
                     {item.label}
                   </a>
                 </li>

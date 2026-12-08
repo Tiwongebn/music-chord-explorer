@@ -427,10 +427,18 @@ select optgroup {
 ========================= */
 
 .header {
+  /* Stays at the top so another section is always one tap
+     away, however far down a page you are. */
+  position: sticky;
+  top: 0;
+  z-index: 20;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 16px 32px;
+  margin: -12px -12px 0;
+  padding: 12px;
+  background: var(--night);
 }
 
 .header .brand {
@@ -451,8 +459,10 @@ select optgroup {
 }
 
 .tab {
+  display: inline-block;
   padding: 0.4rem 0;
   border: none;
+  text-decoration: none;
   background: none;
   color: var(--text-secondary);
   font-size: var(--text-xs);
@@ -527,6 +537,13 @@ select optgroup {
 .metronome-toggle:hover,
 .metronome-toggle.is-running {
   color: var(--fg);
+}
+
+.metronome-icon {
+  display: none;
+  color: var(--text-secondary);
+  font-size: 1.05rem;
+  line-height: 1;
 }
 
 .metronome-toggle-bpm {
@@ -3481,7 +3498,8 @@ button.builder-slot-chord:hover,
   }
 
   .header {
-    gap: 12px 20px;
+    gap: 4px 20px;
+    padding-block: 8px 4px;
   }
 
   .mode-tabs {
@@ -3495,6 +3513,25 @@ button.builder-slot-chord:hover,
     margin-left: auto;
   }
 
+  /* "♩ 100" instead of "Metronome 100", so the logo, Sound
+     and the metronome share one row above the tabs. */
+  .metronome-icon {
+    display: inline;
+  }
+
+  .metronome-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .metronome-toggle {
+    min-height: 44px;
+  }
+
   /* On phones the panel hangs from the header's left edge
      area, full width of the page gutter. */
   .metronome {
@@ -3505,10 +3542,6 @@ button.builder-slot-chord:hover,
     left: 0;
     right: 0;
     width: auto;
-  }
-
-  .header {
-    position: relative;
   }
 
   .explore-wrapper,
@@ -4376,18 +4409,31 @@ button.builder-slot-chord:hover,
 
 .jump-bar {
   position: sticky;
-  top: 0;
+  /* Just under the sticky header. */
+  top: var(--header-h, 0px);
   z-index: 15;
-  margin: 28px -12px 0;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 20px -12px 0;
   padding: 0 12px;
-  background: color-mix(in srgb, var(--night) 92%, transparent);
-  backdrop-filter: blur(6px);
+  background: var(--night);
   border-bottom: 1px solid var(--line);
+}
+
+/* Says what this row is, so it doesn't read as a second
+   set of section tabs. */
+.jump-bar-label {
+  flex: none;
+  color: var(--text-secondary);
+  font-size: var(--text-2xs);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
 }
 
 .jump-bar ul {
   display: flex;
-  gap: 4px 22px;
+  gap: 4px 18px;
   margin: 0;
   padding: 0;
   overflow-x: auto;
@@ -4395,39 +4441,53 @@ button.builder-slot-chord:hover,
   scrollbar-width: none;
 }
 
+/* Sentence case and body size: a different voice from the
+   uppercase section tabs above. */
 .jump-bar a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+  border-bottom: 2px solid transparent;
   color: var(--text-secondary);
-  font-size: var(--text-xs);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  font-size: var(--text-sm);
   text-decoration: none;
   white-space: nowrap;
 }
 
 .jump-bar a:hover {
+  color: var(--fg);
+}
+
+.jump-bar a[aria-current="location"] {
+  border-bottom-color: var(--amber);
   color: var(--amber);
 }
 
-/* All six links fit on a 360–390px phone. */
-@media (max-width: 420px) {
-  .jump-bar ul {
-    gap: 4px 13px;
+/* On phones the six links need the whole row. */
+@media (max-width: 480px) {
+  .jump-bar-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
 
-  .jump-bar a {
-    letter-spacing: 0.1em;
+  .jump-bar ul {
+    gap: 4px 15px;
   }
+}
+
+/* The page keeps clear of the sticky header (and on
+   Explore the jump bar) when it scrolls to a target or a
+   focused control. Scroll margin adds to this padding. */
+html {
+  scroll-padding-top: calc(var(--header-h, 0px) + 56px);
 }
 
 [id^="explore-"] {
-  scroll-margin-top: 64px;
-}
-
-html {
-  scroll-padding-top: 56px;
+  scroll-margin-top: 8px;
 }
 
 [id^="explore-"]:focus {
