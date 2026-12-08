@@ -19,6 +19,10 @@
   --rose: #ff7d8c;
   --lilac: #c7a6ff;
   --mint: #7ee0b0;
+  /* Only for notes you picked yourself. Nothing else is blue,
+     so a blue key always means "you chose this". */
+  --sky: #7cc8ff;
+  --sky-deep: #4aa6e6;
 
   --display: "Unbounded", "Futura", system-ui, sans-serif;
   --mono: "Azeret Mono", ui-monospace, "SF Mono", Menlo, monospace;
@@ -47,7 +51,7 @@
   /* Each musical state has a non-color cue too:
      chord tone  = amber + dot          (piano)
      guide tone  = mint + diamond       (piano), dashed ring (guitar)
-     your pick   = pink + inset ring    (piano)
+     your pick   = sky blue + inset ring (piano, "Your notes")
      root        = amber + double ring  (guitar) */
 
   color-scheme: dark;
@@ -1093,15 +1097,15 @@ select optgroup {
 }
 
 .piano-key.selected.white {
-  background: var(--rose);
+  background: var(--sky);
   color: var(--night);
-  box-shadow: 0 0 22px rgba(255, 125, 140, 0.5);
+  box-shadow: 0 0 22px rgba(124, 200, 255, 0.5);
 }
 
 .piano-key.selected.black {
-  background: #d95768;
+  background: var(--sky-deep);
   color: var(--night);
-  box-shadow: 0 0 18px rgba(255, 125, 140, 0.45);
+  box-shadow: 0 0 18px rgba(124, 200, 255, 0.45);
 }
 
 .piano-key.white.keyboard-active {
@@ -1161,7 +1165,7 @@ select optgroup {
 .piano-key.selected.black {
   box-shadow:
     inset 0 0 0 3px rgba(20, 17, 29, 0.6),
-    0 0 20px rgba(255, 125, 140, 0.45);
+    0 0 20px rgba(124, 200, 255, 0.45);
 }
 
 .selected-notes {
@@ -1185,7 +1189,7 @@ select optgroup {
 
 .selected-note,
 .analyzed-note {
-  color: var(--rose);
+  color: var(--sky);
 }
 
 .clear-selection {
@@ -1217,11 +1221,11 @@ select optgroup {
 
 /* Your own picks still win over the chord colours. */
 .piano-key.selected.guide.white {
-  background: var(--rose);
+  background: var(--sky);
 }
 
 .piano-key.selected.guide.black {
-  background: #d95768;
+  background: var(--sky-deep);
 }
 
 .fretboard-dot.guide {
@@ -1705,8 +1709,8 @@ select optgroup {
 .detected-chord h3 {
   margin: 0;
   font: 300 clamp(2.4rem, 5vw, 3.4rem)/1 var(--display);
-  color: var(--rose);
-  text-shadow: 0 0 24px rgba(255, 125, 140, 0.35);
+  color: var(--sky);
+  text-shadow: 0 0 24px rgba(124, 200, 255, 0.35);
 }
 
 .chord-type {

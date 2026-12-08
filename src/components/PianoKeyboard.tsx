@@ -376,7 +376,7 @@ function PianoKeyboard({
         {guideTones.length > 0 && (
           <>a diamond marks its guide tones, the 3rd &amp; 7th (mint) · </>
         )}
-        a ring marks your picks (pink)
+        a ring marks your picks (blue)
         {shortcutsOn && (
           <span className="shortcut-only">
             {" "}· <kbd>A</kbd>–<kbd>L</kbd> &amp;{" "}
