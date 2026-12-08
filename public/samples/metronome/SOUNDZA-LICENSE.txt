@@ -1,0 +1,15 @@
+Sounds from Soundza — https://soundza.com
+=========================================
+Licensed under the Soundza Standard License: https://soundza.com/license
+Free for commercial and personal use. No attribution required.
+Do not redistribute the files on their own or in a sample pack, resell them, or train AI on them.
+
+These recordings ship inside Music Chord Explorer only. They are NOT covered by
+this repository's code licence and are not offered for reuse: to use a sound in
+your own project, download it from its Soundza page below under Soundza's licence.
+
+Files here were trimmed, faded and converted to 16-bit WAV from the originals.
+
+Sounds:
+- woodblock.wav — "Wood Block Hit" — https://soundza.com/sound/wood-block-hit
+- side-stick.wav — "Acoustic Side Stick" by LABADI — https://soundza.com/sound/acoustic-side-stick
