@@ -341,7 +341,12 @@ function ScaleHints({
                         key={pc}
                         className={`scale-piano-white${item ? ` on role-${item.role}` : ""}`}
                       >
-                        {item && <span>{item.label}</span>}
+                        {item && (
+                          <span>
+                            <b className="scale-piano-note">{fmt(item.note)}</b>
+                            {item.label}
+                          </span>
+                        )}
                       </div>
                     );
                   })}
@@ -355,7 +360,12 @@ function ScaleHints({
                         className={`scale-piano-black${item ? ` on role-${item.role}` : ""}`}
                         style={{ left: `${((after + 1) / 7) * 100}%` }}
                       >
-                        {item && <span>{item.label}</span>}
+                        {item && (
+                          <span>
+                            <b className="scale-piano-note">{fmt(item.note)}</b>
+                            {item.label}
+                          </span>
+                        )}
                       </div>
                     );
                   })}

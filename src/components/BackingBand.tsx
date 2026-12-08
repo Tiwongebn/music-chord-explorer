@@ -108,6 +108,22 @@ function BackingBand({
   const stepBpm = (delta: number) =>
     onBpmChange(Math.min(maxBpm, Math.max(minBpm, bpm + delta)));
 
+  // Nothing to play over yet: one line instead of a panel of
+  // controls that can't do anything.
+  if (!playable && !isPlaying) {
+    return (
+      <section className="band is-empty" aria-label="Play-along band">
+        <div className="band-head">
+          <h2>Play along</h2>
+          <p className="hint">
+            Add a chord to your progression and a walking bass,
+            comping and drums will loop it for you to solo over.
+          </p>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="band" aria-label="Play-along band">
       <div className="band-head">
@@ -124,7 +140,6 @@ function BackingBand({
           type="button"
           className={isPlaying ? "play-chord band-start is-on" : "play-chord band-start"}
           aria-pressed={isPlaying}
-          aria-describedby={!playable && !isPlaying ? "band-empty-hint" : undefined}
           disabled={!playable && !isPlaying}
           onClick={handleToggle}
         >
@@ -172,11 +187,6 @@ function BackingBand({
         </label>
       </div>
 
-      {!playable && !isPlaying && (
-        <p className="band-empty-hint" id="band-empty-hint">
-          Add a chord to your progression first.
-        </p>
-      )}
 
       <div className="band-parts">
         <div className="segmented" role="group" aria-label="Band parts">

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { routeParams, setRouteParams } from "../utils/route";
 
 import { useVoicingPlayer, type PlayerItem } from "../hooks/useVoicingPlayer";
+import { useMediaQuery } from "../hooks/useMediaQuery";
 import {
   INSTRUMENTS,
   isInstrumentId,
@@ -524,6 +525,9 @@ function VoiceLeadingMap({
   next: VoicedChord | null;
   activeIndex: number;
 }) {
+  // Wide screens spread the chords across the whole row
+  // instead of scaling a narrow picture up (which made it tall).
+  const wide = useMediaQuery("(min-width: 901px)");
   const columns = next ? [...chords, next] : chords;
   const midis = columns.flatMap((chord) => chord.notes.map((note) => note.midi));
 
@@ -534,7 +538,7 @@ function VoiceLeadingMap({
   const low = Math.min(...midis) - 1;
   const high = Math.max(...midis) + 1;
   const step = 17; // px per semitone, so neighbouring notes don't touch
-  const colGap = 124;
+  const colGap = wide ? 300 : 124;
   const left = 34;
   const top = 34;
   const width = left + colGap * (columns.length - 1) + 40;

@@ -1413,6 +1413,22 @@ select optgroup {
   font-weight: 500;
 }
 
+.scale-piano-white > span,
+.scale-piano-black > span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.15;
+  text-align: center;
+}
+
+/* The note's name over its scale degree, so this piano reads
+   like the big one above it. */
+.scale-piano-note {
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
 .scale-piano-white {
   flex: 1;
   padding-bottom: 8px;
@@ -1658,6 +1674,19 @@ select optgroup {
 .chord-analyzer > p {
   margin: 10px 0 0;
   font-size: var(--text-md);
+}
+
+/* Nothing picked yet: one quiet line, not a whole block. */
+.chord-analyzer.is-empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+}
+
+.chord-analyzer.is-empty > p {
+  margin: 0;
+  font-size: var(--text-sm);
 }
 
 .detected-chord {
@@ -2246,6 +2275,49 @@ select optgroup {
   display: flex;
   flex-direction: column;
   gap: 22px;
+}
+
+/* Playback settings sit under the Play row, folded away
+   until asked for, on every screen size. */
+.playback-controls {
+  margin: 24px 0 8px;
+}
+
+.playback-controls .control-group {
+  flex: 1 1 100%;
+}
+
+.playback-group .control-group-toggle {
+  cursor: pointer;
+  font-size: var(--text-xs);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.playback-group .control-group-chevron {
+  display: inline-block;
+}
+
+.playback-group .control-group-content.is-collapsed {
+  display: none;
+}
+
+.playback-group .control-group-content {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 22px 40px;
+}
+
+.builder-empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px 20px;
+}
+
+.builder-empty .hint {
+  margin: 0;
 }
 
 .tempo-group {
@@ -3138,7 +3210,7 @@ button.builder-slot-chord:hover,
   align-items: center;
   gap: 12px 26px;
   flex-wrap: wrap;
-  margin-bottom: 32px;
+  margin: 28px 0 24px;
 }
 
 /* Compact instrument picker beside Play / Loop, same quiet
@@ -3194,10 +3266,8 @@ button.builder-slot-chord:hover,
   }
 }
 
-.band-empty-hint {
-  margin: 10px 0 0;
-  color: var(--text-secondary);
-  font-size: var(--text-sm);
+.band.is-empty .band-head {
+  margin-bottom: 0;
 }
 
 .builder-actions button:disabled,
@@ -3206,6 +3276,11 @@ button.builder-slot-chord:hover,
   cursor: not-allowed;
   transform: none !important;
   box-shadow: none;
+}
+
+/* Disabled Loop keeps its outline, just dimmed. */
+.builder-actions .loop-btn:disabled {
+  box-shadow: inset 0 0 0 1px var(--amber);
 }
 
 .builder-save-row {
@@ -3500,10 +3575,47 @@ button.builder-slot-chord:hover,
 ========================= */
 
 @media (min-width: 901px) {
-  /* Harmony and Playback side by side. */
-  .prog-controls {
+  /* Explore: the pickers and the chord card share one row,
+     so the piano starts on the first screen. */
+  .explore-wrapper {
     display: grid;
-    grid-template-columns: 3fr 2fr;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 40px 56px;
+    margin-top: 40px;
+  }
+
+  .explore-wrapper .chord-stage {
+    height: 200px;
+  }
+
+  .explore-wrapper .chord-display h2 {
+    font-size: clamp(4.5rem, 8vw, 7rem);
+  }
+
+  .explore-wrapper .chord-display-header {
+    gap: 20px;
+  }
+
+  .explore-wrapper .structure {
+    margin-top: 20px;
+  }
+
+  .explore-stage {
+    margin-top: 48px;
+  }
+
+  /* The harmony pickers in a row: key across the top, then
+     scale, chords shown and spelling side by side. */
+  .harmony-group .control-group-content {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    justify-content: start;
+    gap: 24px 48px;
+  }
+
+  .harmony-group .control-group-content > :first-child {
+    grid-column: 1 / -1;
   }
 }
 
@@ -3885,7 +3997,7 @@ button.builder-slot-chord:hover,
 .vl-map svg {
   display: block;
   width: 100%;
-  max-width: 720px;
+  max-width: 1120px;
   min-width: 340px;
 }
 

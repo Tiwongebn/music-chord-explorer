@@ -1329,201 +1329,6 @@ function ChordProgressions({
           </div>
         </fieldset>
 
-        <fieldset className="control-group playback-group">
-          <legend>
-            <button
-              type="button"
-              className="control-group-toggle"
-              aria-expanded={isPlaybackGroupOpen}
-              aria-controls="playback-group-content"
-              onClick={() =>
-                setIsPlaybackGroupOpen((current) => !current)
-              }
-            >
-              Playback & Groove
-              <span className="control-group-chevron" aria-hidden="true">
-                {isPlaybackGroupOpen ? "▾" : "▸"}
-              </span>
-            </button>
-          </legend>
-
-          <div
-            id="playback-group-content"
-            className={
-              isPlaybackGroupOpen
-                ? "control-group-content"
-                : "control-group-content is-collapsed"
-            }
-          >
-          <div className="selector-group">
-            <div className="label-row">
-              <label className="selector-label" htmlFor="prog-sound">
-                Sound
-              </label>
-              <HelpTip label="Sound">
-                {"Which instrument plays your chords and progressions. Guitars play real chord shapes, so pair them with a Strum pattern below for a strummed feel."}
-              </HelpTip>
-            </div>
-
-            <select
-              id="prog-sound"
-              value={sound}
-              onChange={(event) =>
-                handleSoundChange(event.target.value)
-              }
-            >
-              {INSTRUMENTS.map((instrument) => (
-                <option key={instrument.id} value={instrument.id}>
-                  {instrument.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="selector-group tempo-group">
-            <div className="label-row">
-              <label className="selector-label" htmlFor="prog-tempo">
-                Tempo
-              </label>
-              <HelpTip label="Tempo">
-                {"Controls how fast the progression plays, in beats per minute (BPM). Drag right for faster, left for slower."}
-              </HelpTip>
-            </div>
-
-            <div className="tempo-control">
-              <input
-                id="prog-tempo"
-                type="range"
-                min={300}
-                max={1500}
-                step={50}
-                title="Drag to change playback speed (BPM)"
-                value={Math.round(
-                  1800 - chordSeconds * 1000
-                )}
-                onChange={(event) =>
-                  setChordSeconds(
-                    (1800 - Number(event.target.value)) /
-                      1000
-                  )
-                }
-              />
-
-              <span className="tempo-value">
-                {Math.round(60 / chordSeconds)} BPM
-              </span>
-            </div>
-          </div>
-
-          <div className="selector-group">
-            <label
-              className="selector-label"
-              htmlFor="prog-time-signature"
-            >
-              Time signature
-            </label>
-
-            <select
-              id="prog-time-signature"
-              value={timeSignatureId}
-              onChange={(event) =>
-                setTimeSignatureId(event.target.value)
-              }
-            >
-              {timeSignatures.map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="selector-group">
-            <div className="label-row">
-              <span className="selector-label" id="prog-groove-label">
-                Groove
-              </span>
-              <HelpTip label="Groove">
-                {"Swing adds a loose, shuffled triplet feel to the rhythm — like jazz or blues — instead of a straight, even beat."}
-              </HelpTip>
-            </div>
-
-            <div
-              className="segmented"
-              role="group"
-              aria-labelledby="prog-groove-label"
-            >
-              <button
-                type="button"
-                className={
-                  swingEnabled ? "seg active" : "seg"
-                }
-                onClick={() => setSwingEnabled(!swingEnabled)}
-                title="Swing adds a shuffled, triplet-like feel to the rhythm instead of a straight beat. Click to toggle on/off."
-              >
-                {swingEnabled ? "Swing on" : "Swing off"}
-              </button>
-            </div>
-          </div>
-
-          <div className="selector-group">
-            <div className="label-row">
-              <label className="selector-label" htmlFor="prog-accents">
-                Accents
-              </label>
-              <HelpTip label="Accents">
-                {"Emphasizes (plays louder) certain beats to create rhythmic variation — e.g. the first beat of every chord, or just the first beat of every bar."}
-              </HelpTip>
-            </div>
-
-            <select
-              id="prog-accents"
-              value={accentType}
-              title="Choose which beats play louder for rhythmic emphasis"
-              onChange={(event) =>
-                setAccentType(
-                  event.target.value as
-                    | 'none'
-                    | 'first-beat'
-                    | 'first-measure'
-                )
-              }
-            >
-              <option value="none">None</option>
-              <option value="first-beat">
-                First beat of each chord
-              </option>
-              <option value="first-measure">
-                First beat of each bar
-              </option>
-            </select>
-          </div>
-
-          <div className="selector-group">
-            <div className="label-row">
-              <label className="selector-label" htmlFor="prog-pattern">
-                Pattern
-              </label>
-              <HelpTip label="Pattern">
-                {"Choose how notes within each chord are played — e.g. all at once, strummed, arpeggiated (one at a time), or syncopated — to change the rhythmic feel."}
-              </HelpTip>
-            </div>
-
-            <select
-              id="prog-pattern"
-              value={patternId}
-              title="Choose the strumming or playing pattern for this progression"
-              onChange={(event) => setPatternId(event.target.value)}
-            >
-              {getPatterns().map((pattern) => (
-                <option key={pattern.id} value={pattern.id}>
-                  {pattern.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          </div>
-        </fieldset>
 
       </div>
 
@@ -1540,26 +1345,6 @@ function ChordProgressions({
           </>
         )}
       </p>
-
-      {/* RAW SCALE STRIP — shows where the chords below come
-          from: the plain notes of the scale, numbered by
-          scale degree, before any chords are built on them. */}
-      <div
-        className="scale-strip"
-        role="group"
-        aria-label={`Notes of the ${displayKeyRoot} ${scaleType} scale`}
-      >
-        {scaleChords.map((chord) => (
-          <div className="scale-note" key={chord.degree}>
-            <span className="scale-note-degree">
-              {chord.degree}
-            </span>
-            <span className="scale-note-name">
-              {chord.rootNote}
-            </span>
-          </div>
-        ))}
-      </div>
 
       {/* GLOSSARY DISCLOSURE */}
       <button
@@ -1709,14 +1494,16 @@ function ChordProgressions({
               Your progression
             </h2>
 
-            <button
-              type="button"
-              className="surprise-me-btn"
-              title="Replace the builder with a random progression"
-              onClick={handleSurpriseMe}
-            >
-              Surprise me
-            </button>
+            {builderChords.length > 0 && (
+              <button
+                type="button"
+                className="surprise-me-btn"
+                title="Replace the builder with a random progression"
+                onClick={handleSurpriseMe}
+              >
+                Surprise me
+              </button>
+            )}
           </div>
 
           <details className="builder-help">
@@ -1772,11 +1559,21 @@ function ChordProgressions({
         </div>
 
         {builderChords.length === 0 ? (
-          <p className="hint builder-empty">
-            Empty for now. Tap <strong>+ Add</strong> on a
-            chord above, or <strong>Build a chord</strong>{" "}
-            below, to start.
-          </p>
+          <div className="builder-empty">
+            <p className="hint">
+              Empty for now. Tap <strong>+ Add</strong> on a
+              chord above, <strong>Build a chord</strong>{" "}
+              below, or let us pick one for you.
+            </p>
+            <button
+              type="button"
+              className="surprise-me-btn"
+              title="Fill the builder with a random progression"
+              onClick={handleSurpriseMe}
+            >
+              Surprise me
+            </button>
+          </div>
         ) : (
           <>
             <ol className="builder-slot-row">
@@ -2204,24 +2001,7 @@ function ChordProgressions({
           </label>
         </div>
 
-        <BackingBand
-          band={band}
-          chords={bandChords}
-          beatsPerBar={timeSignature.beatsPerBar}
-          instrument={sound}
-          bpm={Math.round(60 / chordSeconds)}
-          minBpm={40}
-          maxBpm={200}
-          onBpmChange={(value) => setChordSeconds(60 / value)}
-          onBeforeStart={stopLoop}
-          accidentalPreference={accidentalPreference}
-          songKey={{
-            pitchClasses: scaleIntervals[scaleType].map(
-              (step) => (getPitchClass(rootNote) + step) % 12
-            ),
-          }}
-        />
-
+        {builderChords.length > 0 && (
         <div className="builder-save-row">
           <label
             className="visually-hidden"
@@ -2252,6 +2032,202 @@ function ChordProgressions({
             Save
           </button>
         </div>
+        )}
+
+        {/* Tempo, time signature, groove and strum pattern:
+            next to the Play button they change. */}
+        <div className="prog-controls playback-controls">
+        <fieldset className="control-group playback-group">
+          <legend>
+            <button
+              type="button"
+              className="control-group-toggle"
+              aria-expanded={isPlaybackGroupOpen}
+              aria-controls="playback-group-content"
+              onClick={() =>
+                setIsPlaybackGroupOpen((current) => !current)
+              }
+            >
+              Playback settings
+              <span className="control-group-chevron" aria-hidden="true">
+                {isPlaybackGroupOpen ? "▾" : "▸"}
+              </span>
+            </button>
+          </legend>
+
+          <div
+            id="playback-group-content"
+            className={
+              isPlaybackGroupOpen
+                ? "control-group-content"
+                : "control-group-content is-collapsed"
+            }
+          >
+
+          <div className="selector-group tempo-group">
+            <div className="label-row">
+              <label className="selector-label" htmlFor="prog-tempo">
+                Tempo
+              </label>
+              <HelpTip label="Tempo">
+                {"Controls how fast the progression plays, in beats per minute (BPM). Drag right for faster, left for slower."}
+              </HelpTip>
+            </div>
+
+            <div className="tempo-control">
+              <input
+                id="prog-tempo"
+                type="range"
+                min={300}
+                max={1500}
+                step={50}
+                title="Drag to change playback speed (BPM)"
+                value={Math.round(
+                  1800 - chordSeconds * 1000
+                )}
+                onChange={(event) =>
+                  setChordSeconds(
+                    (1800 - Number(event.target.value)) /
+                      1000
+                  )
+                }
+              />
+
+              <span className="tempo-value">
+                {Math.round(60 / chordSeconds)} BPM
+              </span>
+            </div>
+          </div>
+
+          <div className="selector-group">
+            <label
+              className="selector-label"
+              htmlFor="prog-time-signature"
+            >
+              Time signature
+            </label>
+
+            <select
+              id="prog-time-signature"
+              value={timeSignatureId}
+              onChange={(event) =>
+                setTimeSignatureId(event.target.value)
+              }
+            >
+              {timeSignatures.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="selector-group">
+            <div className="label-row">
+              <span className="selector-label" id="prog-groove-label">
+                Groove
+              </span>
+              <HelpTip label="Groove">
+                {"Swing adds a loose, shuffled triplet feel to the rhythm — like jazz or blues — instead of a straight, even beat."}
+              </HelpTip>
+            </div>
+
+            <div
+              className="segmented"
+              role="group"
+              aria-labelledby="prog-groove-label"
+            >
+              <button
+                type="button"
+                className={
+                  swingEnabled ? "seg active" : "seg"
+                }
+                onClick={() => setSwingEnabled(!swingEnabled)}
+                title="Swing adds a shuffled, triplet-like feel to the rhythm instead of a straight beat. Click to toggle on/off."
+              >
+                {swingEnabled ? "Swing on" : "Swing off"}
+              </button>
+            </div>
+          </div>
+
+          <div className="selector-group">
+            <div className="label-row">
+              <label className="selector-label" htmlFor="prog-accents">
+                Accents
+              </label>
+              <HelpTip label="Accents">
+                {"Emphasizes (plays louder) certain beats to create rhythmic variation — e.g. the first beat of every chord, or just the first beat of every bar."}
+              </HelpTip>
+            </div>
+
+            <select
+              id="prog-accents"
+              value={accentType}
+              title="Choose which beats play louder for rhythmic emphasis"
+              onChange={(event) =>
+                setAccentType(
+                  event.target.value as
+                    | 'none'
+                    | 'first-beat'
+                    | 'first-measure'
+                )
+              }
+            >
+              <option value="none">None</option>
+              <option value="first-beat">
+                First beat of each chord
+              </option>
+              <option value="first-measure">
+                First beat of each bar
+              </option>
+            </select>
+          </div>
+
+          <div className="selector-group">
+            <div className="label-row">
+              <label className="selector-label" htmlFor="prog-pattern">
+                Pattern
+              </label>
+              <HelpTip label="Pattern">
+                {"Choose how notes within each chord are played — e.g. all at once, strummed, arpeggiated (one at a time), or syncopated — to change the rhythmic feel."}
+              </HelpTip>
+            </div>
+
+            <select
+              id="prog-pattern"
+              value={patternId}
+              title="Choose the strumming or playing pattern for this progression"
+              onChange={(event) => setPatternId(event.target.value)}
+            >
+              {getPatterns().map((pattern) => (
+                <option key={pattern.id} value={pattern.id}>
+                  {pattern.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          </div>
+        </fieldset>
+        </div>
+
+        <BackingBand
+          band={band}
+          chords={bandChords}
+          beatsPerBar={timeSignature.beatsPerBar}
+          instrument={sound}
+          bpm={Math.round(60 / chordSeconds)}
+          minBpm={40}
+          maxBpm={200}
+          onBpmChange={(value) => setChordSeconds(60 / value)}
+          onBeforeStart={stopLoop}
+          accidentalPreference={accidentalPreference}
+          songKey={{
+            pitchClasses: scaleIntervals[scaleType].map(
+              (step) => (getPitchClass(rootNote) + step) % 12
+            ),
+          }}
+        />
+
 
         {savedProgressions.length > 0 && (
           <div className="saved-progressions">

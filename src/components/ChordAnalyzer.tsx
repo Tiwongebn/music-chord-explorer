@@ -49,14 +49,20 @@ function ChordAnalyzer({
     : null;
 
   return (
-    <section className="chord-analyzer" aria-live="polite">
+    <section
+      className={
+        selectedNotes.length === 0
+          ? "chord-analyzer is-empty"
+          : "chord-analyzer"
+      }
+      aria-live="polite"
+    >
 
       <h2>Chord Analyzer</h2>
 
       {selectedNotes.length === 0 ? (
         <p>
-          Tap two or more keys on the piano above
-          and the chord name shows up here.
+          Tap two or more keys above to name the chord.
         </p>
       ) : detectedChord ? (
         <div className="detected-chord">
