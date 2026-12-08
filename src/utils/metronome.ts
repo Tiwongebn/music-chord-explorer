@@ -346,10 +346,15 @@ export function createMetronome(
       // Browsers keep audio suspended until a user gesture;
       // start() is always called from a click. The click's
       // recording loads alongside (capped, so a slow network
-      // only means the first beats use the beep).
+      // only means the first beats use the beep). With a fixed
+      // `startAt` something else is already scheduled against
+      // that time, so don't wait: beep until the file arrives.
+      const loading = preloadClickSound(
+        settings.sound ?? DEFAULT_CLICK_SOUND
+      );
       await Promise.all([
         Tone.start(),
-        preloadClickSound(settings.sound ?? DEFAULT_CLICK_SOUND),
+        startAt === undefined ? loading : undefined,
       ]);
 
       // stop() (or a newer start) ran while we were waiting.
