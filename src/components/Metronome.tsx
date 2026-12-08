@@ -100,7 +100,10 @@ function Metronome() {
           }
           aria-hidden="true"
         />
-        Metronome
+        {/* On phones the word gives way to a note glyph so
+            the header fits one row; screen readers keep it. */}
+        <span className="metronome-icon" aria-hidden="true">♩</span>
+        <span className="metronome-word">Metronome</span>
         <span className="metronome-toggle-bpm">{bpm}</span>
       </button>
 

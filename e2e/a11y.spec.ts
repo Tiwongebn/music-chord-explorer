@@ -92,7 +92,7 @@ test("the URL keeps the section and its settings", async ({ page }) => {
   await page.goto("/#/progressions?key=Eb&scale=minor&p=Eb.1.4_Ab.1.4");
   await expect(page.locator(".builder-slot")).toHaveCount(2);
   await page.getByRole("navigation", { name: "Sections" })
-    .getByRole("button", { name: "Explore" })
+    .getByRole("link", { name: "Explore" })
     .click();
   await expect(page).toHaveURL(/#\/explore/);
   await page.goBack();

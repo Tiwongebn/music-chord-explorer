@@ -120,6 +120,12 @@ export function setRouteParams(
   }
 }
 
+// The address a section's nav link points at, with the
+// settings that section last had.
+export function sectionHref(section: Section): string {
+  return buildHash(section);
+}
+
 // Switch section from the UI: a new history entry.
 export function navigateTo(section: Section) {
   if (section === current) {
