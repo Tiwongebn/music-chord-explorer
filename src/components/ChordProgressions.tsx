@@ -1,3 +1,12 @@
+import { useTempo } from "../utils/tempo";
+import {
+  SWING_FEELS,
+  swingRatio,
+  type SwingFeel,
+} from "../utils/metronome";
+
+// "Off" only makes sense for the metronome's eighth-note clicks.
+const PLAYBACK_FEELS = SWING_FEELS.filter((item) => item.id !== "off");
 import {
   useEffect,
   useMemo,
@@ -233,7 +242,11 @@ function ChordProgressions({
   // control rather than a separate dial per list. Stored as
   // seconds-per-chord internally since that's what the audio
   // helpers expect; the UI shows it as a BPM-style value.
-  const [chordSeconds, setChordSeconds] = useState(0.85);
+  // The app-wide tempo (shared with the header metronome and
+  // the trainer), kept here as seconds per beat for the audio
+  // helpers.
+  const [bpm, setBpm] = useTempo();
+  const chordSeconds = 60 / bpm;
 
   // Time signature only affects how the builder visually
   // groups its chord slots into bars (vertical divider
@@ -256,9 +269,12 @@ function ChordProgressions({
   // every chord was implicitly exactly 1 beat long).
   const secondsPerBeat = chordSeconds;
 
-  // Swing/groove feel: when enabled, off-beat notes are delayed
-  // slightly for a jazzier sound (typically 2:1 ratio).
-  const [swingEnabled, setSwingEnabled] = useState(false);
+  // One feel for everything on this page: the builder's own
+  // playback and the Play along band both read it, so there is
+  // a single place to choose straight or swung eighths.
+  const [feel, setFeel] = useState<SwingFeel>("straight");
+  const feelRatio = swingRatio(feel);
+  const swingEnabled = feelRatio > 1;
 
   // Accents/dynamics: controls whether and how beats are
   // emphasized with slightly louder volume.
@@ -597,6 +613,7 @@ function ChordProgressions({
     const style = getStyle(getDefaultStyleId());
     playTimedProgression(toTimedChords(chords), secondsPerBeat, {
       swingEnabled,
+      swingRatio: feelRatio,
       accentBoost: accentType === 'none' ? 0 : 5,
       pattern,
       instrument: sound,
@@ -623,6 +640,7 @@ function ChordProgressions({
         secondsPerBeat,
         {
           swingEnabled,
+          swingRatio: feelRatio,
           accentBoost: accentType === 'none' ? 0 : 5,
           pattern,
           instrument: sound,
@@ -986,6 +1004,7 @@ function ChordProgressions({
       chords: builderChords,
       timeSignatureId,
       swingEnabled,
+      swingFeel: feel,
       accentType,
       patternId,
       styleId: getDefaultStyleId(),
@@ -1029,7 +1048,9 @@ function ChordProgressions({
     closeSlotEditor();
     setBuilderChords(saved.chords);
     setTimeSignatureId(saved.timeSignatureId);
-    setSwingEnabled(saved.swingEnabled);
+    setFeel(
+      saved.swingFeel ?? (saved.swingEnabled ? "medium" : "straight")
+    );
     setAccentType(saved.accentType);
     setPatternId(saved.patternId);
   };
@@ -1517,7 +1538,7 @@ function ChordProgressions({
               </li>
               <li>
                 Add <strong>rests</strong> for silence,
-                and use Playback &amp; Groove for swing,
+                and use Playback settings for the swing feel,
                 accents and rhythm patterns.
               </li>
               <li>
@@ -2078,23 +2099,18 @@ function ChordProgressions({
               <input
                 id="prog-tempo"
                 type="range"
-                min={300}
-                max={1500}
-                step={50}
+                min={40}
+                max={200}
+                step={1}
                 title="Drag to change playback speed (BPM)"
-                value={Math.round(
-                  1800 - chordSeconds * 1000
-                )}
+                value={bpm}
                 onChange={(event) =>
-                  setChordSeconds(
-                    (1800 - Number(event.target.value)) /
-                      1000
-                  )
+                  setBpm(Number(event.target.value))
                 }
               />
 
               <span className="tempo-value">
-                {Math.round(60 / chordSeconds)} BPM
+                {bpm} BPM
               </span>
             </div>
           </div>
@@ -2124,30 +2140,28 @@ function ChordProgressions({
 
           <div className="selector-group">
             <div className="label-row">
-              <span className="selector-label" id="prog-groove-label">
-                Groove
-              </span>
-              <HelpTip label="Groove">
-                {"Swing adds a loose, shuffled triplet feel to the rhythm — like jazz or blues — instead of a straight, even beat."}
+              <label className="selector-label" htmlFor="prog-feel">
+                Feel
+              </label>
+              <HelpTip label="Feel">
+                {"Straight plays even eighth notes. The swing options give a loose, shuffled triplet feel, like jazz or blues. Play along uses the same feel."}
               </HelpTip>
             </div>
 
-            <div
-              className="segmented"
-              role="group"
-              aria-labelledby="prog-groove-label"
+            <select
+              id="prog-feel"
+              value={feel}
+              title={SWING_FEELS.find((item) => item.id === feel)?.hint}
+              onChange={(event) =>
+                setFeel(event.target.value as SwingFeel)
+              }
             >
-              <button
-                type="button"
-                className={
-                  swingEnabled ? "seg active" : "seg"
-                }
-                onClick={() => setSwingEnabled(!swingEnabled)}
-                title="Swing adds a shuffled, triplet-like feel to the rhythm instead of a straight beat. Click to toggle on/off."
-              >
-                {swingEnabled ? "Swing on" : "Swing off"}
-              </button>
-            </div>
+              {PLAYBACK_FEELS.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div className="selector-group">
@@ -2215,10 +2229,11 @@ function ChordProgressions({
           chords={bandChords}
           beatsPerBar={timeSignature.beatsPerBar}
           instrument={sound}
-          bpm={Math.round(60 / chordSeconds)}
+          bpm={bpm}
           minBpm={40}
           maxBpm={200}
-          onBpmChange={(value) => setChordSeconds(60 / value)}
+          onBpmChange={setBpm}
+          feel={feel}
           onBeforeStart={stopLoop}
           accidentalPreference={accidentalPreference}
           songKey={{

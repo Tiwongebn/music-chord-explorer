@@ -3,6 +3,7 @@ import { routeParams, setRouteParams } from "../utils/route";
 
 import { useVoicingPlayer, type PlayerItem } from "../hooks/useVoicingPlayer";
 import { useMediaQuery } from "../hooks/useMediaQuery";
+import { useTempo } from "../utils/tempo";
 import {
   INSTRUMENTS,
   isInstrumentId,
@@ -105,7 +106,8 @@ function TwoFiveOneTrainer() {
     });
   }, [keyPc, mode, style]);
   const [sound, setSound] = useState<InstrumentId>(loadSound);
-  const [bpm, setBpm] = useState(100);
+  // The app-wide tempo, shared with the header metronome.
+  const [bpm, setBpm] = useTempo();
   const [rhythmId, setRhythmId] = useState<RhythmId>("short");
   const [click, setClick] = useState(true);
   const [countIn, setCountIn] = useState(true);

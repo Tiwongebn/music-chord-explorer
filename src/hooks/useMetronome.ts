@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
-  DEFAULT_BPM,
   TAP_RESET_MS,
   bpmFromTaps,
   clampBpm,
@@ -12,6 +11,7 @@ import {
   type MetronomeEngine,
   type SwingFeel,
 } from "../utils/metronome";
+import { getTempo, setTempo, useTempo } from "../utils/tempo";
 
 export interface UseMetronomeReturn {
   bpm: number;
@@ -35,7 +35,8 @@ export interface UseMetronomeReturn {
 }
 
 export function useMetronome(): UseMetronomeReturn {
-  const [bpm, setBpmState] = useState(DEFAULT_BPM);
+  // Shared with Progressions and the trainer.
+  const [bpm] = useTempo();
   const [beatsPerBar, setBeatsPerBar] = useState(4);
   const [accentOn, setAccentOn] = useState(true);
   const [swing, setSwing] = useState<SwingFeel>("off");
@@ -50,7 +51,7 @@ export function useMetronome(): UseMetronomeReturn {
   const getEngine = useCallback(() => {
     if (!engineRef.current) {
       engineRef.current = createMetronome(
-        { bpm: DEFAULT_BPM, beatsPerBar: 4, accentOn: true },
+        { bpm: getTempo(), beatsPerBar: 4, accentOn: true },
         setCurrentBeat
       );
     }
@@ -78,7 +79,7 @@ export function useMetronome(): UseMetronomeReturn {
   }, []);
 
   const setBpm = useCallback((next: number) => {
-    setBpmState(clampBpm(next));
+    setTempo(clampBpm(next));
   }, []);
 
   const stop = useCallback(() => {
@@ -119,7 +120,7 @@ export function useMetronome(): UseMetronomeReturn {
 
     const tapped = bpmFromTaps(taps);
     if (tapped !== null) {
-      setBpmState(tapped);
+      setTempo(tapped);
     }
   }, []);
 

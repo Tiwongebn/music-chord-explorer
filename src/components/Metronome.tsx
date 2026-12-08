@@ -207,7 +207,7 @@ function Metronome() {
             </label>
 
             <label className="metronome-select">
-              <span className="selector-label">Sound</span>
+              <span className="selector-label">Click</span>
               <select
                 value={sound}
                 aria-label="Click sound"

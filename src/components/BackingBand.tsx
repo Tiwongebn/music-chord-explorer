@@ -29,13 +29,13 @@ interface BackingBandProps {
   minBpm: number;
   maxBpm: number;
   onBpmChange: (bpm: number) => void;
+  // Set once in Playback settings and shared with the builder.
+  feel: SwingFeel;
   // Stop the builder's own playback before the band starts.
   onBeforeStart: () => void;
   accidentalPreference: AccidentalPreference;
   songKey?: KeyContext;
 }
-
-const BAND_FEELS = SWING_FEELS.filter((feel) => feel.id !== "off");
 
 // "Play along": a bass player, a comping piano or guitar and a
 // drummer loop the builder's progression so you can practise
@@ -50,11 +50,11 @@ function BackingBand({
   minBpm,
   maxBpm,
   onBpmChange,
+  feel,
   onBeforeStart,
   accidentalPreference,
   songKey,
 }: BackingBandProps) {
-  const [feel, setFeel] = useState<SwingFeel>("medium");
   const [bass, setBass] = useState(true);
   const [comp, setComp] = useState<CompStyle | null>("charleston");
   const [drums, setDrums] = useState(true);
@@ -171,20 +171,11 @@ function BackingBand({
           </button>
         </div>
 
-        <label className="band-select">
-          <span className="selector-label">Feel</span>
-          <select
-            value={feel}
-            title={BAND_FEELS.find((item) => item.id === feel)?.hint}
-            onChange={(event) => setFeel(event.target.value as SwingFeel)}
-          >
-            {BAND_FEELS.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <p className="band-feel">
+          <span className="selector-label">Feel</span>{" "}
+          {SWING_FEELS.find((item) => item.id === feel)?.label}
+          <span className="band-feel-hint"> · set in Playback settings</span>
+        </p>
       </div>
 
 

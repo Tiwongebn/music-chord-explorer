@@ -18,6 +18,7 @@
 import { defaultTimeSignatureId } from "../data/rhythm";
 import { getDefaultStyleId } from "../data/playStyles";
 import type { ChordSpec } from "./chordBuild";
+import type { SwingFeel } from "./metronome";
 
 // How long a chord holds, in beats, before the next one
 // starts. 1 beat at this app's default ~70 BPM works out to
@@ -61,6 +62,9 @@ export interface SavedProgression {
   // Swing/groove feel: when true, off-beat notes are delayed
   // by a fraction (typically 2:1 ratio, see audio.ts).
   swingEnabled: boolean;
+  // Which swing feel was chosen. Older saves only have
+  // swingEnabled, which loads as the triplet feel.
+  swingFeel?: SwingFeel;
   // Accents/dynamics: "none" (no accenting), "first-beat"
   // (boost volume on the first beat of each chord), or
   // "first-measure" (boost on the first beat of each bar).

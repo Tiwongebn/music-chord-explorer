@@ -4404,6 +4404,19 @@ button.builder-slot-chord:hover,
   min-width: 0;
 }
 
+.band-feel {
+  margin: 0;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 0.9rem;
+}
+
+.band-feel-hint {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
 .band-now {
   display: flex;
   flex-wrap: wrap;
