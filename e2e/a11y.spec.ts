@@ -15,6 +15,16 @@ const TAGS = [
 ];
 
 async function expectNoViolations(page: Page, include?: string) {
+  // Opening a panel scrolls smoothly. Mid-scroll the sticky
+  // header briefly covers controls, which axe reports as too
+  // small, so wait for the page to stop moving first.
+  await expect
+    .poll(async () => {
+      const before = await page.evaluate(() => window.scrollY);
+      await page.waitForTimeout(150);
+      return (await page.evaluate(() => window.scrollY)) === before;
+    })
+    .toBe(true);
   const builder = new AxeBuilder({ page }).withTags(TAGS);
   // Content under an open sheet is covered on purpose, so
   // a sheet is checked on its own.
@@ -87,6 +97,9 @@ test("every focusable control shows a focus indicator", async ({ page }) => {
 
 test("skip link moves focus to the main content", async ({ page }) => {
   await page.goto("/#/explore");
+  // Tab only once the app has rendered; a Tab pressed before
+  // that lands on the empty page and skips the link.
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
   await page.keyboard.press("Enter");
