@@ -674,7 +674,7 @@ function FindProgression({
               type="search"
               className="search-input"
               aria-label="Search for a song"
-              placeholder='Try "Let It Be" or "Hello by Adele"'
+              placeholder="Song or artist…"
               value={songQuery}
               onChange={(event) =>
                 setSongQuery(event.target.value)

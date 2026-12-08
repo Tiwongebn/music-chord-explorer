@@ -233,7 +233,10 @@ function TwoFiveOneTrainer() {
 
       <div className="trainer-controls">
         <div className="selector-group trainer-keys">
-          <span className="selector-label">Key</span>
+          <span className="selector-label">
+            Key
+            <span className="selector-label-note">circle-of-4ths order</span>
+          </span>
           <div className="root-pills" role="group" aria-label="Key">
             {KEY_ORDER.map((pc) => (
               <button
@@ -325,11 +328,11 @@ function TwoFiveOneTrainer() {
           {!cycleOn && (
             <button
               type="button"
-              className="link-button trainer-loop"
+              className="play-chord is-secondary trainer-loop"
               onClick={() => handlePlay(true)}
               disabled={player.isPlaying}
             >
-              Loop
+              ↻ Loop
             </button>
           )}
 

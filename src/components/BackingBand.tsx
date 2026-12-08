@@ -124,6 +124,7 @@ function BackingBand({
           type="button"
           className={isPlaying ? "play-chord band-start is-on" : "play-chord band-start"}
           aria-pressed={isPlaying}
+          aria-describedby={!playable && !isPlaying ? "band-empty-hint" : undefined}
           disabled={!playable && !isPlaying}
           onClick={handleToggle}
         >
@@ -170,6 +171,12 @@ function BackingBand({
           </select>
         </label>
       </div>
+
+      {!playable && !isPlaying && (
+        <p className="band-empty-hint" id="band-empty-hint">
+          Add a chord to your progression first.
+        </p>
+      )}
 
       <div className="band-parts">
         <div className="segmented" role="group" aria-label="Band parts">

@@ -1179,7 +1179,7 @@ function ChordProgressions({
               className="selector-label"
               htmlFor="prog-chord-type"
             >
-              Chord type
+              Chords shown
             </label>
 
             <select
@@ -1622,7 +1622,12 @@ function ChordProgressions({
                 </span>
 
                 <span className="degree-function">
-                  {chord.function}
+                  {/* A soft hyphen lets "Subdominant" break on
+                      narrow cards instead of running into the
+                      next card's label. */}
+                  {chord.function === "Subdominant"
+                    ? "Sub\u00addominant"
+                    : chord.function}
                 </span>
               </button>
 

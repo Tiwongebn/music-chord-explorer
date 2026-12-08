@@ -378,16 +378,16 @@ function PianoKeyboard({
         )}
         a ring marks your picks (pink)
         {shortcutsOn && (
-          <>
+          <span className="shortcut-only">
             {" "}· <kbd>A</kbd>–<kbd>L</kbd> &amp;{" "}
             <kbd>W</kbd>/<kbd>E</kbd>/<kbd>T</kbd>/<kbd>Y</kbd>/<kbd>U</kbd> = keyboard
-          </>
+          </span>
         )}
       </p>
 
       <button
         type="button"
-        className="clear-selection piano-shortcuts-toggle"
+        className="clear-selection piano-shortcuts-toggle shortcut-only"
         aria-pressed={shortcutsOn}
         onClick={toggleShortcuts}
       >
